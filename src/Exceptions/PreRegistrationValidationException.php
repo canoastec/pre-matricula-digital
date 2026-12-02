@@ -69,4 +69,14 @@ class PreRegistrationValidationException extends Exception implements ClientAwar
     {
         return new static('A série é obrigatória');
     }
+
+    public static function protocolAlreadyInUse(): static
+    {
+        return new static('Este protocolo já foi utilizado em uma pré-matrícula');
+    }
+
+    public static function protocolRequired(): static
+    {
+        return new static('Informe o protocolo de inscrição do SIEC');
+    }
 }

@@ -18,6 +18,7 @@ import {
   PreregistrationLoad,
   PreregistrationSubmit,
   PreregistrationSubmitInput,
+  SiecSubscription,
   Processes,
   School,
   StatProcesses,
@@ -209,6 +210,50 @@ export const postMatch = async (data: {
   }>(queryAndVariables);
 
   return res.data.data.matches;
+};
+
+export const getSiecSubscription = (
+  protocol: string
+): Promise<SiecSubscription | null> => {
+  const payload = {
+    variables: { protocol },
+    query: `
+      query siecSubscription($protocol: String!) {
+        siecSubscription(protocol: $protocol) {
+          protocol
+          student {
+            name
+            dateOfBirth
+            cpf
+            motherName
+            motherCpf
+            email
+            phone
+            phoneAlternative
+          }
+          responsible {
+            name
+            cpf
+          }
+          address {
+            postalCode
+            number
+            complement
+          }
+          schoolGradeName
+          networkSchool
+        }
+      }
+    `,
+  };
+
+  return graphql<{
+    data: {
+      data: {
+        siecSubscription: SiecSubscription | null;
+      };
+    };
+  }>(payload).then((res) => res.data.data.siecSubscription);
 };
 
 export const post = (data: PreregistrationSubmitInput): Promise<PreregistrationSubmit> => {

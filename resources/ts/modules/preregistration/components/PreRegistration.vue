@@ -15,6 +15,14 @@
     >
       <template #default="{ errors, setFieldValue }">
         <div class="col-12">
+          <siec-protocol
+            v-if="step === 'SIEC'"
+            ref="siecProtocolRef"
+            v-model:protocol="siecProtocolInput"
+            :errors="errors"
+            class="container-pmd"
+            @loaded="applySiecSubscription"
+          />
           <match
             v-if="step === 'MATCH'"
             v-model:student="student"
@@ -149,6 +157,7 @@ import {
   PreRegistrationStudentField,
   PreregistrationSubmit,
   PreregistrationSubmitInput,
+  SiecSubscription,
 } from '@/modules/preregistration/types';
 import {
   newAddress,
@@ -164,6 +173,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { Filters } from '@/filters';
 import { FormSchema } from '@/types';
 import Match from '@/modules/preregistration/components/Match.vue';
+import SiecProtocol from '@/modules/preregistration/components/SiecProtocol.vue';
 import Modal from '@/components/elements/Modal.vue';
 import { Preregistration } from '@/modules/processes/types';
 import { Preregistration as PreregistrationApi } from '@/modules/preregistration/api';
@@ -222,8 +232,17 @@ const newStudent = ref<PreRegistrationStudentField>(
   {} as PreRegistrationStudentField
 );
 const step = ref<
-  'LOADING' | 'REVIEW' | 'MATCH' | 'RESPONSIBLE' | 'STUDENT' | 'PROTOCOL'
+  | 'LOADING'
+  | 'SIEC'
+  | 'REVIEW'
+  | 'MATCH'
+  | 'RESPONSIBLE'
+  | 'STUDENT'
+  | 'PROTOCOL'
 >('LOADING');
+const siecProtocol = ref<string | null>(null);
+const siecProtocolInput = ref('');
+const siecProtocolRef = ref<InstanceType<typeof SiecProtocol> | null>(null);
 const initialValues = ref({});
 const forceRenderer = ref(0);
 const fetchingPrimaryAddressLatLng = ref(false);
@@ -343,8 +362,38 @@ const getData = () => {
     newResponsible.value = { ...responsibleData };
     newStudent.value = { ...studentData };
 
-    step.value = 'MATCH';
+    step.value = store.features.integrateSiecProtocol ? 'SIEC' : 'MATCH';
   });
+};
+
+const applySiecSubscription = (data: SiecSubscription) => {
+  siecProtocol.value = data.protocol;
+
+  student.value.student_name = data.student.name;
+  if (data.student.dateOfBirth) {
+    student.value.student_date_of_birth = data.student.dateOfBirth;
+  }
+  if (data.student.cpf) {
+    student.value.student_cpf = data.student.cpf;
+  }
+
+  responsible.value.responsible_name = data.responsible.name;
+  if (data.responsible.cpf) {
+    responsible.value.responsible_cpf = data.responsible.cpf;
+  }
+  if (data.student.phone) {
+    responsible.value.responsible_phone = data.student.phone;
+  }
+  if (data.student.email) {
+    responsible.value.responsible_email = data.student.email;
+  }
+
+  responsible.value.address = {
+    ...responsible.value.address,
+    postalCode: data.address.postalCode,
+    number: data.address.number,
+    complement: data.address.complement ?? '',
+  };
 };
 
 const finish = () => {
@@ -354,10 +403,16 @@ const finish = () => {
 };
 
 const prev = () => {
-  if (step.value === 'MATCH') {
+  if (step.value === 'SIEC') {
+    router.back();
+  } else if (step.value === 'MATCH') {
     router.back();
   } else if (step.value === 'RESPONSIBLE') {
-    router.back();
+    if (store.features.integrateSiecProtocol && siecProtocol.value) {
+      step.value = 'SIEC';
+    } else {
+      router.back();
+    }
   } else if (step.value === 'STUDENT') {
     step.value = 'RESPONSIBLE';
   } else if (step.value === 'REVIEW') {
@@ -375,6 +430,14 @@ const next = async (
     };
   } & PreRegistrationResponsibleField
 ) => {
+  if (step.value === 'SIEC') {
+    const ok = await siecProtocolRef.value?.search();
+    if (ok) {
+      step.value = 'RESPONSIBLE';
+    }
+    return;
+  }
+
   if (step.value === 'MATCH') {
     await ctx.submitMatch();
 
@@ -586,6 +649,7 @@ const submit = async () => {
   }
 
   const input: PreregistrationSubmitInput = {
+    protocol: siecProtocol.value,
     process: stagePayload.value?.stage.process.id,
     stage: stagePayload.value?.stage.id,
     type: stagePayload.value?.stage.type,
