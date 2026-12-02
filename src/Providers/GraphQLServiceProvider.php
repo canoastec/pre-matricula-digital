@@ -11,6 +11,7 @@ use iEducar\Packages\PreMatricula\Listeners\AddPersonSchema;
 use iEducar\Packages\PreMatricula\Listeners\AddPreregistrationSchema;
 use iEducar\Packages\PreMatricula\Listeners\AddProcessSchema;
 use iEducar\Packages\PreMatricula\Listeners\AddSchoolSchema;
+use iEducar\Packages\PreMatricula\Listeners\AddSiecSchema;
 use iEducar\Packages\PreMatricula\Listeners\AddTimelineSchema;
 use iEducar\Packages\PreMatricula\Listeners\AddUserSchema;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider;
@@ -30,6 +31,7 @@ class GraphQLServiceProvider extends EventServiceProvider
             AddPreregistrationSchema::class,
             AddProcessSchema::class,
             AddSchoolSchema::class,
+            AddSiecSchema::class,
             AddUserSchema::class,
             AddTimelineSchema::class,
         ],
