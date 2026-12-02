@@ -538,7 +538,33 @@ export interface GetProcess {
   fields: ProcessField[];
 }
 
+export interface SiecSubscription {
+  protocol: string;
+  student: {
+    name: string;
+    dateOfBirth?: string | null;
+    cpf?: string | null;
+    motherName?: string | null;
+    motherCpf?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    phoneAlternative?: string | null;
+  };
+  responsible: {
+    name: string;
+    cpf?: string | null;
+  };
+  address: {
+    postalCode: string;
+    number: string;
+    complement?: string | null;
+  };
+  schoolGradeName?: string | null;
+  networkSchool?: string | null;
+}
+
 export interface PreregistrationSubmitInput {
+  protocol?: string | null;
   process: string;
   stage: string;
   type: string;

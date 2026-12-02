@@ -28,6 +28,7 @@ declare global {
         allow_transfer_registration: boolean;
         transfer_description: string;
         allow_vacancy_certificate: boolean;
+        integrate_siec_protocol: boolean;
       };
     };
   }
@@ -163,6 +164,8 @@ export const useGeneralStore = defineStore('general', {
         window.config.features.allow_transfer_registration,
       transferDescription: window.config.features.transfer_description,
       allowVacancyCertificate: window.config.features.allow_vacancy_certificate,
+      integrateSiecProtocol:
+        window.config.features.integrate_siec_protocol ?? false,
     },
     processes: [],
     schools: [],

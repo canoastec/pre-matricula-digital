@@ -46,11 +46,19 @@ return [
 
         'allow_vacancy_certificate' => false,
 
+        'integrate_siec_protocol' => env('PMD_SIEC_ENABLED', false),
+
     ],
 
     'minha_vaga_na_creche' => [
         'url' => env('PMD_MINHA_VAGA_NA_CRECHE_URL'),
         'token' => env('PMD_MINHA_VAGA_NA_CRECHE_TOKEN'),
+    ],
+
+    'siec' => [
+        'enabled' => env('PMD_SIEC_ENABLED', false),
+        'url' => env('PMD_SIEC_URL'),
+        'token' => env('PMD_SIEC_TOKEN'),
     ],
 
     'user' => env('PMD_USER', 1),

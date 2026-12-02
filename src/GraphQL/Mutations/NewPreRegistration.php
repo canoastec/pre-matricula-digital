@@ -13,8 +13,10 @@ use iEducar\Packages\PreMatricula\Services\Concerns\LegacyPersonStudentFinder;
 use iEducar\Packages\PreMatricula\Services\Concerns\PreRegistrationFinder;
 use iEducar\Packages\PreMatricula\Services\PreRegistrationService;
 use iEducar\Packages\PreMatricula\Services\PriorityCalculator;
+use iEducar\Packages\PreMatricula\Services\SiecSubscriptionService;
 use iEducar\Packages\PreMatricula\Support\ParseFields;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 
 class NewPreRegistration
 {
@@ -40,6 +42,8 @@ class NewPreRegistration
 
         $this->validateIfProcessStageIsOpen($stage);
         $this->validateIfDoesNotHaveAnotherPreRegistration($args, $process);
+        $this->normalizeExternalProtocol($args);
+        $this->validateSiecProtocolReference($args);
 
         $student = $this->createPerson($args['student'], 'student', $args['address']);
         $responsible = $this->createPerson($args['responsible'], 'responsible', $args['address']);
@@ -48,8 +52,10 @@ class NewPreRegistration
         $preregistrations = [];
         $preregistration = null;
 
+        $useExternalProtocol = !empty($args['protocol']);
+
         if (isset($args['school_id'])) {
-            $preregistration = $this->createPreRegistration($args, $student, $responsible);
+            $preregistration = $this->createPreRegistration($args, $student, $responsible, null, $useExternalProtocol);
 
             $this->createFields($args['responsible'], $preregistration);
             $this->createFields($args['student'], $preregistration);
@@ -129,16 +135,69 @@ class NewPreRegistration
         return PreRegistration::query()->where('protocol', $protocol)->exists();
     }
 
+    private function normalizeExternalProtocol(array &$args): void
+    {
+        if (empty($args['protocol'])) {
+            return;
+        }
+
+        $args['protocol'] = Str::upper(trim($args['protocol']));
+
+        if ($args['protocol'] === '') {
+            throw PreRegistrationValidationException::protocolRequired();
+        }
+    }
+
+    /**
+     * Com integração SIEC ativa, o protocolo é referência obrigatória à inscrição no SIEC.
+     * Os demais campos do aluno podem ser ajustados no formulário sem nova conferência com o SIEC.
+     */
+    private function validateSiecProtocolReference(array $args): void
+    {
+        if (!config('prematricula.siec.enabled')) {
+            return;
+        }
+
+        if (empty($args['protocol'])) {
+            throw PreRegistrationValidationException::protocolRequired();
+        }
+
+        if ($this->protocolExists($args['protocol'])) {
+            throw PreRegistrationValidationException::protocolAlreadyInUse();
+        }
+
+        $subscription = app(SiecSubscriptionService::class)->find($args['protocol']);
+
+        if ($subscription === null) {
+            throw PreRegistrationValidationException::protocolInvalidInSiec();
+        }
+    }
+
+    private function resolveProtocol(array $args, bool $useProvidedProtocol): string
+    {
+        if ($useProvidedProtocol && !empty($args['protocol'])) {
+            if ($this->protocolExists($args['protocol'])) {
+                throw PreRegistrationValidationException::protocolAlreadyInUse();
+            }
+
+            return $args['protocol'];
+        }
+
+        do {
+            $protocol = $this->service->generateProtocol();
+        } while ($this->protocolExists($protocol));
+
+        return $protocol;
+    }
+
     private function createPreRegistration(
         array $args,
         Person $student,
         Person $responsible,
-        ?PreRegistration $preregistration = null
+        ?PreRegistration $preregistration = null,
+        bool $useProvidedProtocol = false,
     ): PreRegistration {
-        do {
-            // Garante que o protocolo gerado é único no banco de dados.
-            $protocol = $this->service->generateProtocol();
-        } while ($this->protocolExists($protocol));
+        $protocol = $this->resolveProtocol($args, $useProvidedProtocol);
 
         $classroom = null;
 

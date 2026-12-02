@@ -365,6 +365,7 @@ input PreRegistrationWaitingListInput {
 }
 
 input PreRegistrationInput {
+  protocol: String
   type: PreRegistrationType!  @rename(attribute: "preregistration_type_id")
   process: ID! @rename(attribute: "process_id")
   stage: ID! @rename(attribute: "process_stage_id")
