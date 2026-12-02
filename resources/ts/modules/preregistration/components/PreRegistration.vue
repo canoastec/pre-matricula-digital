@@ -370,29 +370,22 @@ const applySiecSubscription = (data: SiecSubscription) => {
   siecProtocol.value = data.protocol;
 
   student.value.student_name = data.student.name;
-  if (data.student.dateOfBirth) {
-    student.value.student_date_of_birth = data.student.dateOfBirth;
-  }
-  if (data.student.cpf) {
-    student.value.student_cpf = data.student.cpf;
-  }
+  student.value.student_date_of_birth = data.student.dateOfBirth ?? '';
+  student.value.student_cpf = data.student.cpf ?? '';
 
   responsible.value.responsible_name = data.responsible.name;
-  if (data.responsible.cpf) {
-    responsible.value.responsible_cpf = data.responsible.cpf;
-  }
-  if (data.student.phone) {
-    responsible.value.responsible_phone = data.student.phone;
-  }
-  if (data.student.email) {
-    responsible.value.responsible_email = data.student.email;
-  }
+  responsible.value.responsible_cpf = data.responsible.cpf ?? '';
+  responsible.value.responsible_phone = data.student.phone ?? '';
+  responsible.value.responsible_email = data.student.email ?? '';
 
   responsible.value.address = {
-    ...responsible.value.address,
+    ...newAddress(),
     postalCode: data.address.postalCode,
     number: data.address.number,
     complement: data.address.complement ?? '',
+    city: responsible.value.address.city,
+    stateAbbreviation: responsible.value.address.stateAbbreviation,
+    cityIbgeCode: responsible.value.address.cityIbgeCode,
   };
 };
 
@@ -406,13 +399,13 @@ const prev = () => {
   if (step.value === 'SIEC') {
     router.back();
   } else if (step.value === 'MATCH') {
-    router.back();
-  } else if (step.value === 'RESPONSIBLE') {
-    if (store.features.integrateSiecProtocol && siecProtocol.value) {
+    if (store.features.integrateSiecProtocol) {
       step.value = 'SIEC';
     } else {
       router.back();
     }
+  } else if (step.value === 'RESPONSIBLE') {
+    step.value = 'MATCH';
   } else if (step.value === 'STUDENT') {
     step.value = 'RESPONSIBLE';
   } else if (step.value === 'REVIEW') {
@@ -433,7 +426,7 @@ const next = async (
   if (step.value === 'SIEC') {
     const ok = await siecProtocolRef.value?.search();
     if (ok) {
-      step.value = 'RESPONSIBLE';
+      step.value = 'MATCH';
     }
     return;
   }

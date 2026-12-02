@@ -79,4 +79,9 @@ class PreRegistrationValidationException extends Exception implements ClientAwar
     {
         return new static('Informe o protocolo de inscrição do SIEC');
     }
+
+    public static function protocolInvalidInSiec(): static
+    {
+        return new static('Protocolo não encontrado no SIEC');
+    }
 }

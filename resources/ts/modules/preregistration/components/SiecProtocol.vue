@@ -4,8 +4,8 @@
       Protocolo de inscrição no SIEC
     </h2>
     <p>
-      Informe o <strong>número do protocolo</strong> gerado no SIEC. Os dados da
-      inscrição serão carregados automaticamente.
+      Informe o <strong>número do protocolo</strong> gerado no SIEC. Na etapa
+      seguinte os dados do(a) aluno(a) virão preenchidos para você conferir.
     </p>
     <div class="row mt-5">
       <x-field
