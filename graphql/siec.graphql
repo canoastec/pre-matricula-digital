@@ -1,0 +1,35 @@
+type SiecAddress {
+  postalCode: String! @rename(attribute: "postal_code")
+  number: String!
+  complement: String
+}
+
+type SiecStudent {
+  name: String!
+  dateOfBirth: Date @rename(attribute: "date_of_birth")
+  cpf: String
+  motherName: String @rename(attribute: "mother_name")
+  motherCpf: String @rename(attribute: "mother_cpf")
+  email: String
+  phone: String
+  phoneAlternative: String @rename(attribute: "phone_alternative")
+}
+
+type SiecResponsible {
+  name: String!
+  cpf: String
+}
+
+type SiecSubscription {
+  protocol: String!
+  student: SiecStudent!
+  responsible: SiecResponsible!
+  address: SiecAddress!
+  schoolGradeName: String @rename(attribute: "school_grade_name")
+  networkSchool: String @rename(attribute: "network_school")
+}
+
+extend type Query @guard(with: ["web", "sanctum", "prematricula"]) {
+  siecSubscription(protocol: String!): SiecSubscription
+    @field(resolver: "iEducar\\Packages\\PreMatricula\\GraphQL\\Queries\\GetSiecSubscriptionByProtocol")
+}
